@@ -1,0 +1,13 @@
+services:
+  c8-calendar:
+    build: .
+    container_name: c8-calendar
+    restart: unless-stopped
+    ports:
+      - "5232:5232"
+    volumes:
+      - ./data:/data
+    environment:
+      # First account (only used when there are no users yet). Change these!
+      C8CAL_USER: me
+      C8CAL_PASSWORD: change-this-password
