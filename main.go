@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -56,7 +57,7 @@ func main() {
 	}
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
 	fs.Usage = usage
-	data := fs.String("data", env("C8CAL_DATA", "./data"), "data directory")
+	data := fs.String("data", env("C8CAL_DATA", defaultDataDir()), "data directory")
 	listen := fs.String("listen", env("C8CAL_LISTEN", ":5232"), "listen address")
 	cert := fs.String("cert", env("C8CAL_CERT", ""), "TLS certificate")
 	key := fs.String("key", env("C8CAL_KEY", ""), "TLS key")
@@ -183,6 +184,14 @@ func serve(data, listen, cert, key string, users *Users) {
 	}()
 
 	log.Printf("C8 Calendar Server %s listening on %s (data: %s, %d users)", version, listen, data, users.Count())
+	if _, port, err := net.SplitHostPort(listen); err == nil {
+		if addrs := lanAddresses(port); len(addrs) > 0 {
+			log.Printf("In the C8 Calendar app choose Add Account → C8 Calendar Server. It should find this server")
+			log.Printf("automatically; otherwise enter one of: %s", strings.Join(addrs, "  "))
+		}
+	}
+	stopAnnounce := announce(listen)
+	defer stopAnnounce()
 	if cert != "" && key != "" {
 		err = srv.ListenAndServeTLS(cert, key)
 	} else {
@@ -192,6 +201,10 @@ func serve(data, listen, cert, key string, users *Users) {
 		err = srv.ListenAndServe()
 	}
 	if err != nil && err != http.ErrServerClosed {
+		stopAnnounce()
+		if strings.Contains(err.Error(), "address already in use") {
+			log.Fatalf("port %s is already in use. Is the server already running? Use -listen :OTHERPORT to pick another.", listen)
+		}
 		log.Fatal(err)
 	}
 }

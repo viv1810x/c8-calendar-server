@@ -1,13 +1,14 @@
 services:
   c8-calendar:
-    build: .
+    image: ghcr.io/OWNER/c8-calendar-server:latest   # or "build: ." to build from this folder
     container_name: c8-calendar
     restart: unless-stopped
     ports:
       - "5232:5232"
     volumes:
       - ./data:/data
-    environment:
-      # First account (only used when there are no users yet). Change these!
-      C8CAL_USER: me
-      C8CAL_PASSWORD: change-this-password
+    # Optional: choose the first account yourself. Otherwise one is created and
+    # its password is printed once:  docker logs c8-calendar
+    # environment:
+    #   C8CAL_USER: me
+    #   C8CAL_PASSWORD: pick-a-good-password

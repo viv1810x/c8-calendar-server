@@ -6,30 +6,38 @@ Calendar, Thunderbird, DAVx⁵ (Android) and GNOME Calendar work with it too.
 
 Don't want to run it? C8 Calendar also works with Nextcloud, iCloud, other CalDAV servers, or fully offline on the device.
 
-## Install
+## Install (pick one)
 
-**Docker** (any OS):
+**Linux or Mac: one line**
 ```bash
-cd Server
-# edit C8CAL_USER / C8CAL_PASSWORD in docker-compose.yml first
-docker compose up -d
+curl -fsSL https://raw.githubusercontent.com/OWNER/c8-calendar-server/main/get.sh | sh
+```
+Downloads the right build, installs it as a service that starts on boot, and prints your username and password.
+Run it again any time to upgrade.
+
+**Docker**
+```bash
+docker run -d --name c8-calendar -p 5232:5232 -v c8cal:/data --restart unless-stopped ghcr.io/OWNER/c8-calendar-server
+docker logs c8-calendar      # shows your username and password
 ```
 
-**Linux with systemd** (Raspberry Pi, home server, VPS):
-```bash
-cd Server
-sudo ./install.sh            # options: --port 5232 --user me
-```
-It prints the address, username and a generated password.
-
-**Anywhere else**: run the binary for your platform from `dist/` (build with `./build.sh`):
-```bash
-./c8-calendar-server -data ./data
-```
+**Windows**: download `c8-calendar-server-windows-amd64.exe` from
+[Releases](https://github.com/OWNER/c8-calendar-server/releases) and double-click it. The window shows your login.
 
 ## In the app
-Settings → Add Account → **C8 Calendar Server**, then enter the address (e.g. `192.168.1.10` — `http://` and
-`:5232` are filled in for you), username and password.
+Settings → Add Account → **C8 Calendar Server**. On the same Wi-Fi the server **shows up automatically**;
+tap it, enter the username and password, done. Away from home, type the address instead (e.g. `192.168.1.10`;
+`http://` and `:5232` are added for you).
+
+## For maintainers: publishing a release
+Downloads come from GitHub Releases, built automatically by `.github/workflows/release.yml`:
+```bash
+brew install gh && gh auth login           # once
+tools/publish-server.sh YOUR_GITHUB_NAME   # from the app repo: creates the public repo, pushes, tags v1.0.0
+```
+Later versions: `tools/publish-server.sh YOUR_GITHUB_NAME 1.1.0`.
+
+Building by hand instead: `./build.sh` (binaries in `dist/`), `sudo ./install.sh` (Linux service from `dist/`).
 
 ## Managing users
 ```bash

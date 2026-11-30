@@ -1,8 +1,9 @@
-FROM golang:1.24-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS build
+ARG TARGETOS TARGETARCH VERSION=dev
 WORKDIR /src
 COPY go.mod ./
 COPY *.go ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /c8-calendar-server .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=7 go build -trimpath -ldflags="-s -w -X main.version=${VERSION#v}" -o /c8-calendar-server .
 
 FROM alpine:3.20
 RUN adduser -D -u 1000 c8cal && mkdir /data && chown c8cal /data
