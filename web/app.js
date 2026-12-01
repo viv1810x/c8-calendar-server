@@ -551,7 +551,7 @@
   if (DESKTOP) {
     document.title = "C8 Calendar";
     $("serverFields").hidden = false;
-    $("loginIntro").textContent = "Connect to the calendar you already use on your iPhone, iPad, Mac or Apple Watch: C8 Calendar Server, Nextcloud, iCloud or any CalDAV server.";
+    $("loginIntro").textContent = "Connect to the calendar you already use on your iPhone, iPad, Mac or Apple Watch. You need a calendar server: C8 Calendar Server (free, install it on any computer), Nextcloud with its Calendar app, iCloud or any CalDAV server.";
     const kindHelp = () => {
       const k = $("loginKind").value;
       $("loginUrlLabel").hidden = k === "icloud";

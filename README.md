@@ -4,7 +4,13 @@ The free, self-hosted server for **C8 Calendar**. One small program (no database
 keeps your calendars on your own hardware and syncs every device. It speaks standard **CalDAV**, so Apple
 Calendar, Thunderbird, DAVx⁵ (Android) and GNOME Calendar work with it too.
 
-Don't want to run it? C8 Calendar also works with Nextcloud, iCloud, other CalDAV servers, or fully offline on the device.
+**The C8 Calendar apps need a calendar server to sync with — this is that server.** Install it on one computer
+that stays on (home server, Raspberry Pi, NAS, Mac or VPS), then sign in to it from every device.
+Already have **Nextcloud** (with its Calendar app enabled), iCloud or another CalDAV server? Use that instead and
+skip this. The apps: [viv1810x/c8-calendar](https://github.com/viv1810x/c8-calendar).
+
+> Getting **404** in the app? Something answered at that address, but not a calendar server — this server
+> listens on port **5232** (e.g. `192.168.1.10:5232`).
 
 ## Install (pick one)
 
