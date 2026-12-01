@@ -120,6 +120,18 @@ input.big{font-size:19px;font-weight:600}
 /* dialogs */
 dialog{border:0;border-radius:18px;padding:0;background:var(--bg);color:var(--ink);width:min(520px,calc(100% - 24px));box-shadow:0 20px 60px -20px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog{max-height:90vh;overflow:auto}
+.special{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.special summary{cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.special[open]{display:grid;gap:10px}
+.sp-group{display:grid;gap:6px;margin-top:6px}
+.sp-group>b{display:flex;align-items:center;gap:6px;font-size:13px}
+.sp-group>b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.sp-item{align-items:flex-start}
+.sp-item input{flex:none;width:16px;height:16px;margin-top:3px}
+.sp-item>span{display:grid}
+.sp-item small{font-size:12px}
+input:disabled,select:disabled,textarea:disabled{opacity:.85}
 dialog form{display:grid;gap:10px;padding:20px}
 dialog h3{margin:0 0 4px;font-size:20px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}

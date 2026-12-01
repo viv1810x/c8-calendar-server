@@ -140,6 +140,24 @@
     <div id="sAccent" class="swatches"></div>
     <label class="check"><input id="sDayList" type="checkbox"> Show the day's events next to Month and Week</label>
     <label class="check"><input id="sWeekend" type="checkbox"> Shade weekends</label>
+    <details class="special" id="spBox">
+      <summary><b>Special calendars</b> <span class="muted small" id="spCount">All off</span></summary>
+      <p class="muted small">Moon, sky and photography events, calculated on this computer for any year. Read-only, never uploaded.</p>
+      <button type="button" id="spAll" class="ghost">Select all</button>
+      <div id="spList"></div>
+      <div class="sp-group"><b style="--c:#E2A100">Location for sun times</b>
+        <div class="muted small" id="spLocState"></div>
+        <div class="row">
+          <label>Latitude<input id="spLat" inputmode="decimal" placeholder="40.7128"></label>
+          <label>Longitude<input id="spLon" inputmode="decimal" placeholder="-74.0060"></label>
+        </div>
+        <div class="actions">
+          <button type="button" id="spSetLoc" class="ghost">Set</button>
+          <button type="button" id="spHere" class="ghost">Use my location</button>
+          <button type="button" id="spClear" class="ghost">Clear</button>
+        </div>
+      </div>
+    </details>
     <div id="sUpdates" class="updates-row" hidden>
       <div><b>Updates</b><div class="muted small" id="sUpdateState"></div></div>
       <span class="grow"></span>
@@ -156,6 +174,7 @@
 </dialog>
 
 <script src="ics.js"></script>
+<script src="astro.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

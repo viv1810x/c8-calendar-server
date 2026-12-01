@@ -16,7 +16,8 @@
 
   // ---------- state ----------
   let creds = store.get("c8.creds", null) || (() => { try { return JSON.parse(sessionStorage.getItem("c8.creds")); } catch (e) { return null; } })();
-  const settings = Object.assign({ theme: "system", mode: "month", weekStart: 0, clock: "auto", style: "tinted", length: 60, accent: "#2F6FED", dayList: true, weekend: true }, store.get("c8.settings", {}));
+  // special: ids of the special calendars that are on (none by default); specialLoc: {lat, lon, name} for sun times.
+  const settings = Object.assign({ theme: "system", mode: "month", weekStart: 0, clock: "auto", style: "tinted", length: 60, accent: "#2F6FED", dayList: true, weekend: true, special: [], specialLoc: null }, store.get("c8.settings", {}));
   let calendars = [];            // [{id,name,color,change,href,objects:[{name,etag,ics,href}]}]
   let queue = [];                // pending changes made offline
   let hidden = new Set(store.get("c8.hidden", []));
@@ -117,6 +118,13 @@
           title: i.ev.title || "(No title)", location: i.ev.location, notes: i.ev.notes, start: i.start, end: i.end, allDay: i.ev.allDay, recurring: i.recurring, pending: !!o.pending });
       }
     }
+    // Special calendars (moon, sky, photography…), calculated here and read-only.
+    if (window.Astro && settings.special && settings.special.length) {
+      for (const e of Astro.events(from, to, settings.special, settings.specialLoc)) {
+        out.push({ key: e.id + "@" + +e.start, special: true, calId: "", name: "", color: e.color, calName: e.calName, title: e.title,
+          location: "", notes: e.notes, start: e.start, end: e.end, allDay: e.allDay, recurring: false, pending: false });
+      }
+    }
     out.sort((a, b) => (a.allDay === b.allDay ? a.start - b.start : a.allDay ? -1 : 1));
     if (occCache.size > 40) occCache.clear();
     occCache.set(key, out);
@@ -129,7 +137,7 @@
   // ---------- formatting ----------
   const use24 = () => settings.clock === "24" || (settings.clock === "auto" && !/[ap]/i.test(new Intl.DateTimeFormat(undefined, { hour: "numeric" }).format(new Date(2000, 0, 1, 13))));
   const time = d => d.toLocaleTimeString([], { hour: "numeric", minute: d.getMinutes() ? "2-digit" : undefined, hour12: !use24() });
-  const range = o => o.allDay ? "All day" : time(o.start) + " – " + time(o.end);
+  const range = o => o.allDay ? "All day" : +o.end === +o.start ? time(o.start) : time(o.start) + " – " + time(o.end);
   const weekStart = d => addDays(startOfDay(d), -((d.getDay() - settings.weekStart + 7) % 7));
   const fmt = (d, opts) => d.toLocaleDateString([], opts);
 
@@ -167,7 +175,7 @@
     const head = [...Array(7)].map((_, i) => `<div>${esc(fmt(addDays(start, i), { weekday: "short" }))}</div>`).join("");
     let cells = "";
     for (let i = 0; i < weeks * 7; i++) {
-      const d = addDays(start, i), list = occ.filter(o => touches(o, d)), wk = d.getDay() === 0 || d.getDay() === 6;
+      const d = addDays(start, i), list = occ.filter(o => touches(o, d) && !(o.special && !o.allDay)), wk = d.getDay() === 0 || d.getDay() === 6;
       const cls = ["cell", d.getMonth() !== selected.getMonth() ? "out" : "", sameDay(d, new Date()) ? "today" : "", sameDay(d, selected) ? "sel" : "", wk && settings.weekend ? "wkend" : ""].join(" ");
       cells += `<div class="${cls}" data-day="${+d}"><div class="num">${d.getDate()}</div>${list.slice(0, 4).map(chip).join("")}${list.length > 4 ? `<div class="more">+${list.length - 4} more</div>` : ""}</div>`;
     }
@@ -262,7 +270,27 @@
   function setAllDay(on) {
     for (const id of ["fStart", "fEnd"]) { const el = $(id), d = fromInput(el.value) || new Date(); el.type = on ? "date" : "datetime-local"; el.value = toInput(d, on); }
   }
+  /** Special-calendar events are read-only: show them in the editor with everything locked. */
+  function setReadOnly(on) {
+    for (const id of ["fTitle", "fLocation", "fAllDay", "fStart", "fEnd", "fRepeat", "fCal", "fNotes"]) $(id).disabled = on;
+    $("saveBtn").hidden = on;
+    $("cancelBtn").textContent = on ? "Close" : "Cancel";
+  }
+  function showSpecial(occ) {
+    editing = null;
+    $("eventDlgTitle").textContent = occ.calName + " · special calendar";
+    $("fTitle").value = occ.title; $("fLocation").value = ""; $("fNotes").value = occ.notes || "";
+    $("fAllDay").checked = occ.allDay;
+    $("fStart").type = $("fEnd").type = occ.allDay ? "date" : "datetime-local";
+    $("fStart").value = toInput(occ.start, occ.allDay); $("fEnd").value = toInput(occ.allDay ? addDays(occ.end, -1) : occ.end, occ.allDay);
+    $("fRepeat").value = ""; $("fCal").innerHTML = `<option>${esc(occ.calName)}</option>`;
+    $("deleteBtn").hidden = true; $("eventError").hidden = true;
+    setReadOnly(true);
+    $("eventDlg").showModal();
+  }
   function openEditor(occ, start) {
+    if (occ && occ.special) return showSpecial(occ);
+    setReadOnly(false);
     editing = occ ? { calId: occ.calId, name: occ.name, occ } : null;
     const writable = calendars.filter(c => !c.readOnly && (c.components || ["VEVENT"]).includes("VEVENT"));
     if (!writable.length) { alertBox("Create a calendar first (sidebar → New calendar)."); return; }
@@ -345,10 +373,47 @@
     $("sTheme").value = settings.theme; $("sMode").value = settings.mode; $("sWeek").value = String(settings.weekStart);
     $("s24").value = settings.clock; $("sStyle").value = settings.style; $("sLen").value = String(settings.length);
     $("sDayList").checked = settings.dayList; $("sWeekend").checked = settings.weekend;
+    renderSpecialSettings();
     $("sAccent").innerHTML = ACCENTS.map(a => `<button type="button" style="--c:${a}" data-accent="${a}" aria-pressed="${a === settings.accent}" aria-label="${a}"></button>`).join("");
     $("sAbout").textContent = `Signed in as ${creds.user}${DESKTOP && DESKTOP.server ? " on " + DESKTOP.server : ""}. Same account as your iPhone, iPad, Mac and Watch.` + (DESKTOP ? ` C8 Calendar ${DESKTOP.version} for ${DESKTOP.platform}.` : "");
     $("settingsDlg").showModal();
   }
+  // ---------- special calendars settings ----------
+  function renderSpecialSettings() {
+    if (!window.Astro) return;
+    const on = new Set(settings.special || []), all = on.size === Astro.KINDS.length;
+    $("spAll").textContent = all ? "Deselect all" : "Select all";
+    $("spCount").textContent = on.size ? `${on.size} of ${Astro.KINDS.length} on` : "All off";
+    $("spList").innerHTML = Object.entries(Astro.GROUPS).map(([g, [name, color]]) =>
+      `<div class="sp-group"><b style="--c:${color}">${esc(name)}</b>` +
+      Astro.KINDS.filter(k => k.group === g).map(k => `<label class="check sp-item"><input type="checkbox" data-special="${k.id}" ${on.has(k.id) ? "checked" : ""}><span><span>${esc(k.title)}</span><small class="muted">${esc(k.detail)}</small></span></label>`).join("") +
+      `</div>`).join("");
+    const loc = settings.specialLoc;
+    $("spLat").value = loc ? loc.lat : ""; $("spLon").value = loc ? loc.lon : "";
+    const needs = Astro.KINDS.some(k => k.group === "photo" && on.has(k.id));
+    $("spLocState").textContent = loc ? (loc.name || `${(+loc.lat).toFixed(3)}, ${(+loc.lon).toFixed(3)}`) : needs ? "Set a location to see the sun times." : "Only needed for Photography.";
+  }
+  function setSpecial(list) { settings.special = list; store.set("c8.settings", settings); renderSpecialSettings(); render(); }
+  document.addEventListener("change", e => {
+    const id = e.target.dataset && e.target.dataset.special; if (!id) return;
+    const s = new Set(settings.special || []); e.target.checked ? s.add(id) : s.delete(id); setSpecial([...s]);
+  });
+  $("spAll").onclick = () => setSpecial((settings.special || []).length === Astro.KINDS.length ? [] : Astro.KINDS.map(k => k.id));
+  $("spSetLoc").onclick = () => {
+    const lat = parseFloat($("spLat").value.replace(",", ".")), lon = parseFloat($("spLon").value.replace(",", "."));
+    if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) { settings.specialLoc = { lat, lon, name: "" }; store.set("c8.settings", settings); renderSpecialSettings(); render(); }
+    else $("spLocState").textContent = "Latitude −90…90, longitude −180…180 (e.g. 40.7128, −74.0060).";
+  };
+  $("spHere").onclick = () => {
+    if (!navigator.geolocation) { $("spLocState").textContent = "Location isn't available here; type the coordinates."; return; }
+    $("spLocState").textContent = "Finding you…";
+    navigator.geolocation.getCurrentPosition(p => {
+      settings.specialLoc = { lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4), name: "" };
+      store.set("c8.settings", settings); renderSpecialSettings(); render();
+    }, () => { $("spLocState").textContent = "Couldn't get your location; type the coordinates instead."; }, { timeout: 15000 });
+  };
+  $("spClear").onclick = () => { settings.specialLoc = null; store.set("c8.settings", settings); renderSpecialSettings(); render(); };
+
   function saveSettings() {
     Object.assign(settings, { theme: $("sTheme").value, mode: $("sMode").value, weekStart: +$("sWeek").value, clock: $("s24").value, style: $("sStyle").value, length: +$("sLen").value, dayList: $("sDayList").checked, weekend: $("sWeekend").checked });
     store.set("c8.settings", settings); render();
@@ -530,4 +595,6 @@
   window.__c8 = { putEvent, deleteEvent, sync, findObj, calendars: () => calendars, queue: () => queue, online: () => online };
 
   if (creds) start(); else { applyTheme(); $("login").hidden = false; }
+  // Link straight to the special-calendar settings: …/#special-settings
+  if (creds && location.hash === "#special-settings") { openSettings(); $("spBox").open = true; }
 })();

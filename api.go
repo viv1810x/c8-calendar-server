@@ -16,7 +16,7 @@ var webFiles embed.FS
 
 func isWebAsset(p string) bool {
 	switch p {
-	case "/", "/index.html", "/app.js", "/app.css", "/ics.js", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png":
+	case "/", "/index.html", "/app.js", "/app.css", "/ics.js", "/astro.js", "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png":
 		return true
 	}
 	return false
