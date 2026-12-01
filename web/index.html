@@ -17,8 +17,20 @@
   <form id="loginForm" class="card">
     <img src="icon-192.png" alt="" width="64" height="64">
     <h1>C8 Calendar</h1>
-    <p class="muted">Sign in with your C8 Calendar Server account. It's the same account as on your iPhone, iPad, Mac and Apple Watch, so all your events are already here.</p>
-    <label>Username<input id="loginUser" autocomplete="username" required></label>
+    <p class="muted" id="loginIntro">Sign in with your C8 Calendar Server account. It's the same account as on your iPhone, iPad, Mac and Apple Watch, so all your events are already here.</p>
+    <div id="serverFields" class="server-fields" hidden>
+      <label>Calendar service
+        <select id="loginKind">
+          <option value="c8">C8 Calendar Server</option>
+          <option value="nextcloud">Nextcloud</option>
+          <option value="icloud">iCloud</option>
+          <option value="caldav">Other CalDAV server (Radicale, Baïkal, Fastmail, company…)</option>
+        </select>
+      </label>
+      <label id="loginUrlLabel">Server address<input id="loginUrl" placeholder="192.168.1.10 or calendar.example.com" autocomplete="url"></label>
+      <label class="check" id="selfSignedLabel"><input id="loginSelfSigned" type="checkbox"> Allow self-signed certificate (home server)</label>
+    </div>
+    <label><span id="loginUserLabel">Username</span><input id="loginUser" autocomplete="username" required></label>
     <label>Password<input id="loginPass" type="password" autocomplete="current-password" required></label>
     <label class="check"><input id="loginRemember" type="checkbox" checked> Keep me signed in on this computer</label>
     <p id="loginError" class="error" hidden></p>

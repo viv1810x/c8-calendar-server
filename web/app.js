@@ -24,9 +24,13 @@
   const cacheKey = () => "c8.cache." + (creds ? creds.user : "");
   const queueKey = () => "c8.queue." + (creds ? creds.user : "");
 
+  // Inside the Windows/Linux desktop app, the screens talk to a built-in CalDAV bridge instead of a C8 server.
+  const DESKTOP = window.__C8_DESKTOP || null;
+
   // ---------- server ----------
   async function api(method, path, body, headers) {
     const h = Object.assign({ "Authorization": "Basic " + btoa(unescape(encodeURIComponent(creds.user + ":" + creds.pass))), "X-C8-Client": "web" }, headers || {});
+    if (DESKTOP) h["X-C8-Token"] = DESKTOP.token;
     if (body !== undefined && !h["Content-Type"]) h["Content-Type"] = "application/json";
     const res = await fetch(path, { method, headers: h, body: body === undefined ? undefined : (typeof body === "string" ? body : JSON.stringify(body)), cache: "no-store" });
     if (res.status === 401) { const e = new Error("unauthorized"); e.status = 401; throw e; }
@@ -260,7 +264,7 @@
   }
   function openEditor(occ, start) {
     editing = occ ? { calId: occ.calId, name: occ.name, occ } : null;
-    const writable = calendars.filter(c => (c.components || ["VEVENT"]).includes("VEVENT"));
+    const writable = calendars.filter(c => !c.readOnly && (c.components || ["VEVENT"]).includes("VEVENT"));
     if (!writable.length) { alertBox("Create a calendar first (sidebar → New calendar)."); return; }
     $("fCal").innerHTML = writable.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
     let ev = null, rule = "";
@@ -342,7 +346,7 @@
     $("s24").value = settings.clock; $("sStyle").value = settings.style; $("sLen").value = String(settings.length);
     $("sDayList").checked = settings.dayList; $("sWeekend").checked = settings.weekend;
     $("sAccent").innerHTML = ACCENTS.map(a => `<button type="button" style="--c:${a}" data-accent="${a}" aria-pressed="${a === settings.accent}" aria-label="${a}"></button>`).join("");
-    $("sAbout").textContent = `Signed in as ${creds.user}. Same account as your iPhone, iPad, Mac and Watch.`;
+    $("sAbout").textContent = `Signed in as ${creds.user}${DESKTOP && DESKTOP.server ? " on " + DESKTOP.server : ""}. Same account as your iPhone, iPad, Mac and Watch.` + (DESKTOP ? ` C8 Calendar ${DESKTOP.version} for ${DESKTOP.platform}.` : "");
     $("settingsDlg").showModal();
   }
   function saveSettings() {
@@ -364,8 +368,32 @@
   }
 
   // ---------- sign in / out ----------
+  /** Turns what people type into a CalDAV address, like the iPhone app's Add Account screen. */
+  function serverURL(kind, raw) {
+    let u = (raw || "").trim();
+    if (kind === "icloud") return "https://caldav.icloud.com/";
+    if (!u) return "";
+    if (!/^[a-z]+:\/\//i.test(u)) {
+      if (kind === "c8") { u = "http://" + u; if (!/:\d+(\/|$)/.test(u.replace(/^http:\/\//, "x"))) u = u.replace(/^(http:\/\/[^/]+)/, "$1:5232"); }
+      else u = "https://" + u;
+    }
+    if (kind === "nextcloud" && !/remote\.php/.test(u)) u = u.replace(/\/?$/, "/remote.php/dav/");
+    return u;
+  }
+
   async function signIn(user, pass, remember) {
     creds = { user, pass };
+    if (DESKTOP) {
+      const kind = $("loginKind").value, url = serverURL(kind, $("loginUrl").value);
+      if (!url) { creds = null; throw new Error("Enter your server's address."); }
+      const c = await api("POST", "/__desktop/connect", { url, allowSelfSigned: $("loginSelfSigned").checked }).catch(e => e);
+      if (c instanceof Error || !c.ok) {
+        let msg = "Can't reach the server.";
+        try { msg = (await c.json()).error || msg; } catch (e) {}
+        creds = null; throw new Error(c && c.status === 401 ? "Wrong username or password. iCloud needs an app-specific password." : msg);
+      }
+      store.set("c8.kind", kind);
+    }
     const r = await api("GET", "/api/me").catch(e => e);
     if (r instanceof Error || !r.ok) { creds = null; throw new Error(r && r.status === 401 ? "Wrong username or password." : "Can't reach the server."); }
     if (remember) store.set("c8.creds", creds); else { try { sessionStorage.setItem("c8.creds", JSON.stringify(creds)); } catch (e) {} }
@@ -373,6 +401,7 @@
   }
   function signOut(msg) {
     if (creds) { store.del(cacheKey()); store.del(queueKey()); }
+    if (DESKTOP && creds) api("POST", "/__desktop/disconnect").catch(() => {});
     store.del("c8.creds"); try { sessionStorage.removeItem("c8.creds"); } catch (e) {}
     creds = null; calendars = []; queue = [];
     $("app").hidden = true; $("login").hidden = false;
@@ -441,7 +470,25 @@
   window.addEventListener("focus", () => sync());
   setInterval(() => { if (document.visibilityState === "visible") sync(); }, 60000);
   setInterval(() => { if (mode !== "month" && mode !== "agenda") { const n = document.querySelector(".now"); if (n) render(); } }, 300000);
-  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (!DESKTOP && "serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // Desktop app: show the server choice on the sign-in screen.
+  if (DESKTOP) {
+    document.title = "C8 Calendar";
+    $("serverFields").hidden = false;
+    $("loginIntro").textContent = "Connect to the calendar you already use on your iPhone, iPad, Mac or Apple Watch: C8 Calendar Server, Nextcloud, iCloud or any CalDAV server.";
+    const kindHelp = () => {
+      const k = $("loginKind").value;
+      $("loginUrlLabel").hidden = k === "icloud";
+      $("selfSignedLabel").hidden = k === "icloud";
+      $("loginUserLabel").textContent = k === "icloud" ? "Apple ID (email)" : "Username";
+      $("loginPass").placeholder = k === "icloud" ? "App-specific password (account.apple.com)" : "";
+    };
+    $("loginKind").value = store.get("c8.kind", "c8");
+    $("loginKind").onchange = kindHelp; kindHelp();
+    if (DESKTOP.server) $("loginUrl").value = DESKTOP.server;
+    if (DESKTOP.user) $("loginUser").value = DESKTOP.user;
+  }
 
   // Small hook for automated tests (tools/webcheck); does nothing on its own.
   window.__c8 = { putEvent, deleteEvent, sync, findObj, calendars: () => calendars, queue: () => queue, online: () => online };
