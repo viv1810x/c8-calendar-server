@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -133,9 +134,20 @@ func TestPathTraversalAndBadInput(t *testing.T) {
 
 func TestBruteForceLimit(t *testing.T) {
 	ts, _ := setup(t)
+	// A device stuck on an old password (same wrong login over and over) must not lock itself out…
+	for i := 0; i < 40; i++ {
+		req, _ := http.NewRequest("PROPFIND", ts.URL+"/dav/", nil)
+		req.SetBasicAuth("alice", "old-password")
+		r, _ := http.DefaultClient.Do(req)
+		r.Body.Close()
+	}
+	if r, _ := do(t, ts, "PROPFIND", "/dav/", "alice", "", nil); r.StatusCode != 207 {
+		t.Fatalf("repeating one wrong password should not block the right one, got %d", r.StatusCode)
+	}
+	// …but guessing 20 different passwords is stopped.
 	for i := 0; i < 20; i++ {
 		req, _ := http.NewRequest("PROPFIND", ts.URL+"/dav/", nil)
-		req.SetBasicAuth("alice", "wrong")
+		req.SetBasicAuth("alice", fmt.Sprintf("guess-%d", i))
 		r, _ := http.DefaultClient.Do(req)
 		r.Body.Close()
 	}

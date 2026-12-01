@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -107,11 +108,12 @@ type Server struct {
 	users *Users
 
 	failMu sync.Mutex
-	fails  map[string][]time.Time
+	fails  map[string][]time.Time            // per IP: one entry per distinct wrong login
+	seen   map[string]map[[32]byte]time.Time // per IP: wrong logins already counted
 }
 
 func NewServer(store *Store, users *Users) *Server {
-	return &Server{store: store, users: users, fails: map[string][]time.Time{}}
+	return &Server{store: store, users: users, fails: map[string][]time.Time{}, seen: map[string]map[[32]byte]time.Time{}}
 }
 
 type resource struct {
@@ -250,7 +252,8 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (string, b
 	blocked := len(recent) >= 20
 	s.failMu.Unlock()
 	if blocked {
-		http.Error(w, "Too many failed logins. Try again in a few minutes.", http.StatusTooManyRequests)
+		w.Header().Set("Retry-After", "600")
+		http.Error(w, "Too many failed logins from this device. Try again in 10 minutes.", http.StatusTooManyRequests)
 		return "", false
 	}
 	user, pass, ok := r.BasicAuth()
@@ -259,8 +262,23 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (string, b
 		return user, true
 	}
 	if ok {
+		// Count *different* wrong logins: a device that keeps retrying the same old password (background sync,
+		// several requests per sign-in) counts once, while someone guessing passwords is still stopped.
+		key := sha256.Sum256([]byte(user + "\x00" + pass))
 		s.failMu.Lock()
-		s.fails[ip] = append(s.fails[ip], time.Now())
+		if s.seen[ip] == nil {
+			s.seen[ip] = map[[32]byte]time.Time{}
+		}
+		last, repeat := s.seen[ip][key]
+		if !repeat || time.Since(last) >= 10*time.Minute {
+			s.fails[ip] = append(s.fails[ip], time.Now())
+		}
+		s.seen[ip][key] = time.Now()
+		for k, t := range s.seen[ip] {
+			if time.Since(t) >= 10*time.Minute {
+				delete(s.seen[ip], k)
+			}
+		}
 		n := len(s.fails[ip])
 		s.failMu.Unlock()
 		// Say which account failed (never the password), so "why can't I sign in" is easy to answer.

@@ -29,12 +29,14 @@
   const DESKTOP = window.__C8_DESKTOP || null;
 
   // ---------- server ----------
+  const RATE_LIMITED = "Too many wrong sign-ins from this device, so the server is pausing it. Wait 10 minutes, check the password, and try again.";
   async function api(method, path, body, headers) {
     const h = Object.assign({ "Authorization": "Basic " + btoa(unescape(encodeURIComponent(creds.user + ":" + creds.pass))), "X-C8-Client": "web" }, headers || {});
     if (DESKTOP) h["X-C8-Token"] = DESKTOP.token;
     if (body !== undefined && !h["Content-Type"]) h["Content-Type"] = "application/json";
     const res = await fetch(path, { method, headers: h, body: body === undefined ? undefined : (typeof body === "string" ? body : JSON.stringify(body)), cache: "no-store" });
     if (res.status === 401) { const e = new Error("unauthorized"); e.status = 401; throw e; }
+    if (res.status === 429) { const e = new Error(RATE_LIMITED); e.status = 429; throw e; }
     return res;
   }
 
@@ -60,6 +62,7 @@
       render();
     } catch (e) {
       if (e.status === 401) { signOut("Your password was changed or is wrong. Please sign in again."); return; }
+      if (e.status === 429) { signOut(RATE_LIMITED); return; }
       setOnline(false);
     } finally { syncing = false; renderSyncState(); }
   }
@@ -458,7 +461,7 @@
       let c = null, msg = "Can't reach the server.";
       for (const url of urls) {
         c = await api("POST", "/__desktop/connect", { url, allowSelfSigned: $("loginSelfSigned").checked }).catch(e => e);
-        if (c instanceof Error) continue;
+        if (c instanceof Error) { if (c.status === 429) { creds = null; throw c; } continue; }
         if (c.ok || c.status === 401) break; // reached the server (401 = it answered, the login is wrong)
         try { msg = (await c.json()).error || msg; } catch (e) {}
       }
@@ -474,7 +477,7 @@
       store.set("c8.kind", kind);
     }
     const r = await api("GET", "/api/me").catch(e => e);
-    if (r instanceof Error || !r.ok) { creds = null; throw new Error(r && r.status === 401 ? "Wrong username or password." : "Can't reach the server."); }
+    if (r instanceof Error || !r.ok) { creds = null; throw new Error(r && r.status === 401 ? "Wrong username or password." : r && r.status === 429 ? RATE_LIMITED : "Can't reach the server."); }
     if (remember) store.set("c8.creds", creds); else { try { sessionStorage.setItem("c8.creds", JSON.stringify(creds)); } catch (e) {} }
     start();
   }
