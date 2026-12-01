@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F6FED">
+<title>C8 Calendar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Sign in -->
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="card">
+    <img src="icon-192.png" alt="" width="64" height="64">
+    <h1>C8 Calendar</h1>
+    <p class="muted">Sign in with your C8 Calendar Server account. It's the same account as on your iPhone, iPad, Mac and Apple Watch, so all your events are already here.</p>
+    <label>Username<input id="loginUser" autocomplete="username" required></label>
+    <label>Password<input id="loginPass" type="password" autocomplete="current-password" required></label>
+    <label class="check"><input id="loginRemember" type="checkbox" checked> Keep me signed in on this computer</label>
+    <p id="loginError" class="error" hidden></p>
+    <button class="primary" type="submit">Sign In</button>
+  </form>
+</section>
+
+<!-- App -->
+<div id="app" class="app" hidden>
+  <aside id="sidebar" class="sidebar">
+    <div class="brand"><img src="icon-192.png" alt="" width="28" height="28"><b>C8 Calendar</b></div>
+    <div id="mini" class="mini"></div>
+    <h3>Calendars</h3>
+    <div id="calList" class="cal-list"></div>
+    <button id="newCalBtn" class="link">+ New calendar</button>
+    <div class="side-foot">
+      <div id="syncState" class="muted small"></div>
+      <button id="syncBtn" class="ghost">Sync now</button>
+      <button id="settingsBtn" class="ghost">Settings</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <button id="menuBtn" class="icon only-narrow" aria-label="Calendars">☰</button>
+      <h2 id="title"></h2>
+      <div class="nav">
+        <button id="prevBtn" class="icon" aria-label="Previous">‹</button>
+        <button id="todayBtn" class="todaybtn" aria-label="Today"></button>
+        <button id="nextBtn" class="icon" aria-label="Next">›</button>
+      </div>
+      <div id="modes" class="seg" role="tablist"></div>
+      <button id="addBtn" class="primary add">+ New</button>
+    </header>
+    <div id="offline" class="banner" hidden></div>
+    <div class="body">
+      <section id="view" class="view"></section>
+      <aside id="dayPanel" class="day-panel"></aside>
+    </div>
+  </main>
+</div>
+
+<!-- Event editor / details -->
+<dialog id="eventDlg">
+  <form id="eventForm" method="dialog">
+    <h3 id="eventDlgTitle">New Event</h3>
+    <input id="fTitle" placeholder="Title" class="big">
+    <input id="fLocation" placeholder="Location">
+    <label class="check"><input id="fAllDay" type="checkbox"> All-day</label>
+    <div class="row">
+      <label>Starts<input id="fStart" type="datetime-local"></label>
+      <label>Ends<input id="fEnd" type="datetime-local"></label>
+    </div>
+    <div class="row">
+      <label>Repeat
+        <select id="fRepeat">
+          <option value="">Never</option><option value="DAILY">Every day</option><option value="WEEKDAYS">Every weekday</option>
+          <option value="WEEKLY">Every week</option><option value="BIWEEKLY">Every 2 weeks</option><option value="MONTHLY">Every month</option>
+          <option value="YEARLY">Every year</option><option value="KEEP">Custom (kept)</option>
+        </select>
+      </label>
+      <label>Calendar<select id="fCal"></select></label>
+    </div>
+    <textarea id="fNotes" rows="3" placeholder="Notes"></textarea>
+    <p id="eventError" class="error" hidden></p>
+    <div class="actions">
+      <button id="deleteBtn" type="button" class="danger" hidden>Delete</button>
+      <span class="grow"></span>
+      <button type="button" id="cancelBtn" class="ghost">Cancel</button>
+      <button type="submit" class="primary" id="saveBtn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="deleteDlg">
+  <form method="dialog">
+    <h3>Delete this repeating event?</h3>
+    <div class="actions col">
+      <button value="one" class="danger">This event only</button>
+      <button value="all" class="danger">All events in the series</button>
+      <button value="cancel" class="ghost">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settingsDlg">
+  <form method="dialog" id="settingsForm">
+    <h3>Settings</h3>
+    <div class="row">
+      <label>Theme<select id="sTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Open in<select id="sMode"><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option><option value="agenda">Agenda</option></select></label>
+    </div>
+    <div class="row">
+      <label>Week starts on<select id="sWeek"><option value="0">Sunday</option><option value="1">Monday</option><option value="6">Saturday</option></select></label>
+      <label>Time<select id="s24"><option value="auto">Automatic</option><option value="12">12-hour</option><option value="24">24-hour</option></select></label>
+    </div>
+    <div class="row">
+      <label>Event style<select id="sStyle"><option value="tinted">Tinted</option><option value="filled">Filled</option><option value="outlined">Outlined</option></select></label>
+      <label>Default length<select id="sLen"><option>15</option><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
+    </div>
+    <label>Accent</label>
+    <div id="sAccent" class="swatches"></div>
+    <label class="check"><input id="sDayList" type="checkbox"> Show the day's events next to Month and Week</label>
+    <label class="check"><input id="sWeekend" type="checkbox"> Shade weekends</label>
+    <p class="muted small" id="sAbout"></p>
+    <div class="actions">
+      <button type="button" id="signOutBtn" class="danger">Sign out</button>
+      <span class="grow"></span>
+      <button value="close" class="primary">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="ics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

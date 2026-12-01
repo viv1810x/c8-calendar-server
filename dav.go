@@ -150,8 +150,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/healthz":
 		w.Write([]byte("ok\n"))
 		return
-	case r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+	case r.URL.Path == "/status" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		s.statusPage(w, r)
+		return
+	case (r.Method == http.MethodGet || r.Method == http.MethodHead) && isWebAsset(r.URL.Path):
+		webHandler().ServeHTTP(w, r)
+		return
+	case strings.HasPrefix(r.URL.Path, "/api/"):
+		user, ok := s.authenticate(w, r)
+		if !ok {
+			return
+		}
+		s.handleAPI(w, r, user)
 		return
 	case r.Method == http.MethodOptions:
 		s.options(w)
@@ -253,7 +263,10 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (string, b
 		s.fails[ip] = append(s.fails[ip], time.Now())
 		s.failMu.Unlock()
 	}
-	w.Header().Set("WWW-Authenticate", `Basic realm="C8 Calendar", charset="UTF-8"`)
+	// The web app shows its own sign-in screen, so don't trigger the browser's password pop-up for it.
+	if r.Header.Get("X-C8-Client") != "web" {
+		w.Header().Set("WWW-Authenticate", `Basic realm="C8 Calendar", charset="UTF-8"`)
+	}
 	http.Error(w, "Sign in with your C8 Calendar Server account.", http.StatusUnauthorized)
 	return "", false
 }

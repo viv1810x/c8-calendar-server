@@ -24,6 +24,20 @@ docker logs c8-calendar      # shows your username and password
 **Windows**: download `c8-calendar-server-windows-amd64.exe` from
 [Releases](https://github.com/OWNER/c8-calendar-server/releases) and double-click it. The window shows your login.
 
+## Windows, Linux and any computer: the web app
+The server includes C8 Calendar for the browser. Open the server's address (for example `http://192.168.1.10:5232`)
+in Chrome, Edge, Firefox or Safari and sign in with the same account as your phone:
+
+- **Same calendar everywhere.** iPhone, iPad, Mac, Apple Watch and every computer share this account, so a new
+  device starts with all your events, not a blank slate.
+- **Install it like an app.** In Chrome or Edge on Windows or Linux choose *Install C8 Calendar* (⊕ in the address bar)
+  to get a desktop app with its own window and Start-menu/launcher icon.
+- **Works offline.** It keeps a copy of your calendar; changes made offline are sent when you're back online.
+- Month (with the day's events beside or below), Week, Day and Agenda; add, edit, delete, repeat; your own calendars
+  and colours; theme, accent, week start, 12/24-hour, event style. Shortcuts: N new, T today, ←/→, 1–4 views.
+
+`/status` shows a small page with the server's address and version.
+
 ## In the app
 Settings → Add Account → **C8 Calendar Server**. On the same Wi-Fi the server **shows up automatically**;
 tap it, enter the username and password, done. Away from home, type the address instead (e.g. `192.168.1.10`;
