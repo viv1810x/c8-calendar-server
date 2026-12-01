@@ -3,6 +3,7 @@ ARG TARGETOS TARGETARCH VERSION=dev
 WORKDIR /src
 COPY go.mod ./
 COPY *.go ./
+COPY web ./web
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=7 go build -trimpath -ldflags="-s -w -X main.version=${VERSION#v}" -o /c8-calendar-server .
 
 FROM alpine:3.20
