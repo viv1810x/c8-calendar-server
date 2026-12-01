@@ -433,29 +433,39 @@
   }
 
   // ---------- sign in / out ----------
-  /** Turns what people type into a CalDAV address, like the iPhone app's Add Account screen. */
-  function serverURL(kind, raw) {
-    let u = (raw || "").trim();
-    if (kind === "icloud") return "https://caldav.icloud.com/";
-    if (!u) return "";
-    if (!/^[a-z]+:\/\//i.test(u)) {
-      if (kind === "c8") { u = "http://" + u; if (!/:\d+(\/|$)/.test(u.replace(/^http:\/\//, "x"))) u = u.replace(/^(http:\/\/[^/]+)/, "$1:5232"); }
-      else u = "https://" + u;
-    }
-    if (kind === "nextcloud" && !/remote\.php/.test(u)) u = u.replace(/\/?$/, "/remote.php/dav/");
-    return u;
+  /** Addresses to try for what people typed, best first (same rules as the iPhone app). Without "http(s)://" we try
+   *  https and then http, because home servers often run plain http on a custom port (e.g. Nextcloud on :8080). */
+  function serverURLs(kind, raw) {
+    const t = (raw || "").trim();
+    if (kind === "icloud") return ["https://caldav.icloud.com/"];
+    if (!t) return [];
+    let list;
+    if (/^[a-z]+:\/\//i.test(t)) list = [t];
+    else if (kind === "c8") {
+      let u = "http://" + t;
+      if (!/^[^/]+:\d+/.test(t) && !/\.ts\.net/.test(t)) u = u.replace(/^(http:\/\/[^/]+)/, "$1:5232");
+      list = [u, "https://" + t];
+    } else list = ["https://" + t, "http://" + t];
+    if (kind === "nextcloud") list = list.map(u => /remote\.php/.test(u) ? u : u.replace(/\/?$/, "/remote.php/dav/"));
+    return list;
   }
 
   async function signIn(user, pass, remember) {
     creds = { user, pass };
     if (DESKTOP) {
-      const kind = $("loginKind").value, url = serverURL(kind, $("loginUrl").value);
-      if (!url) { creds = null; throw new Error("Enter your server's address."); }
-      const c = await api("POST", "/__desktop/connect", { url, allowSelfSigned: $("loginSelfSigned").checked }).catch(e => e);
-      if (c instanceof Error || !c.ok) {
-        let msg = "Can't reach the server.";
+      const kind = $("loginKind").value, urls = serverURLs(kind, $("loginUrl").value);
+      if (!urls.length) { creds = null; throw new Error("Enter your server's address."); }
+      let c = null, msg = "Can't reach the server.";
+      for (const url of urls) {
+        c = await api("POST", "/__desktop/connect", { url, allowSelfSigned: $("loginSelfSigned").checked }).catch(e => e);
+        if (c instanceof Error) continue;
+        if (c.ok || c.status === 401) break; // reached the server (401 = it answered, the login is wrong)
         try { msg = (await c.json()).error || msg; } catch (e) {}
-        creds = null; throw new Error(c && c.status === 401 ? "Wrong username or password. iCloud needs an app-specific password." : msg);
+      }
+      if (c instanceof Error || !c || !c.ok) {
+        creds = null;
+        if (c && c.status === 401) throw new Error("Wrong username or password. Nextcloud with two-step login and iCloud need an app password.");
+        throw new Error(msg + (urls.length > 1 ? " (tried " + urls.join(" and ") + ")" : ""));
       }
       store.set("c8.kind", kind);
     }
