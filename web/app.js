@@ -490,6 +490,42 @@
     if (DESKTOP.user) $("loginUser").value = DESKTOP.user;
   }
 
+  // ---------- updates (desktop app) ----------
+  async function checkUpdate(force) {
+    if (!DESKTOP || !DESKTOP.updates) return null;
+    try {
+      const r = await fetch("/__desktop/update" + (force ? "?force=1" : ""), { headers: { "X-C8-Token": DESKTOP.token } });
+      const u = await r.json();
+      $("sUpdateState").textContent = u.error ? u.error : u.available ? `Version ${u.latest} is available (you have ${u.current}).` : `You have the newest version (${u.current}).`;
+      const dismissed = store.get("c8.skipUpdate", "");
+      if (u.available && (force || dismissed !== u.latest)) {
+        $("updateText").textContent = `C8 Calendar ${u.latest} is available.` + (u.canAuto ? "" : " Download it from GitHub.");
+        $("updateNowBtn").hidden = !u.canAuto;
+        $("updateBanner").hidden = false;
+      }
+      return u;
+    } catch (e) { $("sUpdateState").textContent = "Couldn't check for updates."; return null; }
+  }
+  async function installUpdate() {
+    $("updateNowBtn").disabled = true; $("updateText").textContent = "Downloading and checking the update…";
+    try {
+      const r = await fetch("/__desktop/update/install", { method: "POST", headers: { "X-C8-Token": DESKTOP.token } });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Update failed");
+      $("updateText").textContent = "Installing… C8 Calendar will reopen in a moment.";
+      $("updateLaterBtn").hidden = true; $("updateNowBtn").hidden = true;
+    } catch (e) { $("updateText").textContent = e.message; $("updateNowBtn").disabled = false; }
+  }
+  if (DESKTOP && DESKTOP.updates) {
+    $("sUpdates").hidden = false; $("sAutoUpdateLabel").hidden = false;
+    $("sAutoUpdate").checked = store.get("c8.autoUpdate", true);
+    $("sAutoUpdate").onchange = e => store.set("c8.autoUpdate", e.target.checked);
+    $("checkUpdateBtn").onclick = () => { $("sUpdateState").textContent = "Checking…"; checkUpdate(true); };
+    $("updateNowBtn").onclick = installUpdate;
+    $("updateLaterBtn").onclick = async () => { const u = await checkUpdate(false); if (u && u.latest) store.set("c8.skipUpdate", u.latest); $("updateBanner").hidden = true; };
+    if (store.get("c8.autoUpdate", true)) { setTimeout(() => checkUpdate(false), 3000); setInterval(() => checkUpdate(false), 6 * 3600 * 1000); }
+  }
+
   // Small hook for automated tests (tools/webcheck); does nothing on its own.
   window.__c8 = { putEvent, deleteEvent, sync, findObj, calendars: () => calendars, queue: () => queue, online: () => online };
 

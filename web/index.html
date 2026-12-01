@@ -65,6 +65,12 @@
       <button id="addBtn" class="primary add">+ New</button>
     </header>
     <div id="offline" class="banner" hidden></div>
+    <div id="updateBanner" class="banner update" hidden>
+      <span id="updateText"></span>
+      <span class="grow"></span>
+      <button id="updateNowBtn" class="primary">Update now</button>
+      <button id="updateLaterBtn" class="ghost">Later</button>
+    </div>
     <div class="body">
       <section id="view" class="view"></section>
       <aside id="dayPanel" class="day-panel"></aside>
@@ -134,6 +140,12 @@
     <div id="sAccent" class="swatches"></div>
     <label class="check"><input id="sDayList" type="checkbox"> Show the day's events next to Month and Week</label>
     <label class="check"><input id="sWeekend" type="checkbox"> Shade weekends</label>
+    <div id="sUpdates" class="updates-row" hidden>
+      <div><b>Updates</b><div class="muted small" id="sUpdateState"></div></div>
+      <span class="grow"></span>
+      <button type="button" id="checkUpdateBtn" class="ghost">Check for updates</button>
+    </div>
+    <label class="check" id="sAutoUpdateLabel" hidden><input id="sAutoUpdate" type="checkbox"> Check for updates automatically</label>
     <p class="muted small" id="sAbout"></p>
     <div class="actions">
       <button type="button" id="signOutBtn" class="danger">Sign out</button>
