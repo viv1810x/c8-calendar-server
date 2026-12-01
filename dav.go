@@ -261,7 +261,16 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (string, b
 	if ok {
 		s.failMu.Lock()
 		s.fails[ip] = append(s.fails[ip], time.Now())
+		n := len(s.fails[ip])
 		s.failMu.Unlock()
+		// Say which account failed (never the password), so "why can't I sign in" is easy to answer.
+		known := "unknown user"
+		for _, name := range s.users.Names() {
+			if name == user {
+				known = "wrong password"
+			}
+		}
+		log.Printf("sign-in failed for %q from %s (%s, %d/20 in 10 min)", user, ip, known, n)
 	}
 	// The web app shows its own sign-in screen, so don't trigger the browser's password pop-up for it.
 	if r.Header.Get("X-C8-Client") != "web" {

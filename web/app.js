@@ -464,7 +464,11 @@
       }
       if (c instanceof Error || !c || !c.ok) {
         creds = null;
-        if (c && c.status === 401) throw new Error("Wrong username or password. Nextcloud with two-step login and iCloud need an app password.");
+        if (c && c.status === 401) throw new Error({
+          c8: "Your C8 Calendar Server didn't accept that username or password. Both are case-sensitive; if you pasted them, check for extra spaces.",
+          nextcloud: "Nextcloud didn't accept that login. If your account uses two-step login, create an app password in Nextcloud → Settings → Security.",
+          icloud: "iCloud didn't accept that login. Use your Apple ID email and an app-specific password from account.apple.com.",
+        }[kind] || "The server didn't accept that username or password.");
         throw new Error(msg + (urls.length > 1 ? " (tried " + urls.join(" and ") + ")" : ""));
       }
       store.set("c8.kind", kind);
@@ -517,7 +521,7 @@
   });
   $("loginForm").addEventListener("submit", async e => {
     e.preventDefault(); $("loginError").hidden = true;
-    try { await signIn($("loginUser").value.trim(), $("loginPass").value, $("loginRemember").checked); }
+    try { await signIn($("loginUser").value.trim(), $("loginPass").value.trim(), $("loginRemember").checked); }
     catch (err) { $("loginError").textContent = err.message; $("loginError").hidden = false; }
   });
   $("prevBtn").onclick = () => step(-1); $("nextBtn").onclick = () => step(1);
