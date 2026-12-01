@@ -411,7 +411,9 @@ func (s *Server) handleObject(w http.ResponseWriter, r *http.Request, user, calI
 	}
 }
 
-func methodNotAllowed(w http.ResponseWriter) { http.Error(w, "Method not allowed", http.StatusMethodNotAllowed) }
+func methodNotAllowed(w http.ResponseWriter) {
+	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+}
 
 func httpError(w http.ResponseWriter, err error) {
 	switch {
