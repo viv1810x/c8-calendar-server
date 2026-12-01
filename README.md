@@ -10,19 +10,19 @@ Don't want to run it? C8 Calendar also works with Nextcloud, iCloud, other CalDA
 
 **Linux or Mac: one line**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/c8-calendar-server/main/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/viv1810x/c8-calendar-server/HEAD/get.sh | sh
 ```
 Downloads the right build, installs it as a service that starts on boot, and prints your username and password.
 Run it again any time to upgrade.
 
 **Docker**
 ```bash
-docker run -d --name c8-calendar -p 5232:5232 -v c8cal:/data --restart unless-stopped ghcr.io/OWNER/c8-calendar-server
+docker run -d --name c8-calendar -p 5232:5232 -v c8cal:/data --restart unless-stopped ghcr.io/viv1810x/c8-calendar-server
 docker logs c8-calendar      # shows your username and password
 ```
 
 **Windows**: download `c8-calendar-server-windows-amd64.exe` from
-[Releases](https://github.com/OWNER/c8-calendar-server/releases) and double-click it. The window shows your login.
+[Releases](https://github.com/viv1810x/c8-calendar-server/releases) and double-click it. The window shows your login.
 
 ## Windows, Linux and any computer: the web app
 The server includes C8 Calendar for the browser. Open the server's address (for example `http://192.168.1.10:5232`)

@@ -1,6 +1,6 @@
 services:
   c8-calendar:
-    image: ghcr.io/OWNER/c8-calendar-server:latest   # or "build: ." to build from this folder
+    image: ghcr.io/viv1810x/c8-calendar-server:latest   # or "build: ." to build from this folder
     container_name: c8-calendar
     restart: unless-stopped
     ports:

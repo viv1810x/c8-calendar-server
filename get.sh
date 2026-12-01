@@ -1,13 +1,13 @@
 #!/bin/sh
 # C8 Calendar Server — one-line installer for Linux and macOS.
 #
-#   curl -fsSL https://raw.githubusercontent.com/OWNER/c8-calendar-server/main/get.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/viv1810x/c8-calendar-server/HEAD/get.sh | sh
 #
 # Downloads the right build from GitHub Releases, installs it as a background service that starts on boot,
 # creates your account and prints what to enter in the app. Re-running it upgrades in place.
 set -eu
 
-REPO="${C8CAL_REPO:-OWNER/c8-calendar-server}"   # ← set to your GitHub user/repo before publishing
+REPO="${C8CAL_REPO:-viv1810x/c8-calendar-server}"
 PORT="${C8CAL_PORT:-5232}"
 NAME="${C8CAL_USER:-$(id -un 2>/dev/null || echo me)}"
 
